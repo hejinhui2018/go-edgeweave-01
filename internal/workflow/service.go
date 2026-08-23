@@ -109,6 +109,22 @@ func (s *Service) Events(id string, since uint64) ([]events.Event, error) {
 	return out, nil
 }
 
+// NeedsAdvance reports whether the scheduler should continue a running release.
+func (s *Service) NeedsAdvance(id string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	release, ok := s.releases[id]
+	if !ok || release.Status != domain.ReleaseRunning {
+		return false
+	}
+	for _, wave := range release.Waves {
+		if wave.Status == domain.WavePending {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) Apply(ctx context.Context, cmd domain.Command) (domain.ReleaseSummary, error) {
 	if !cmd.IsValid() {
 		return domain.ReleaseSummary{}, domain.ErrInvalid

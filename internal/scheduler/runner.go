@@ -10,11 +10,12 @@ import (
 )
 
 type Runner struct {
-	Queue  *Queue
-	Bus    *workflow.CommandBus
-	Logger *slog.Logger
-	Actor  string
-	Idle   time.Duration
+	Queue   *Queue
+	Bus     *workflow.CommandBus
+	Service *workflow.Service
+	Logger  *slog.Logger
+	Actor   string
+	Idle    time.Duration
 }
 
 func (r *Runner) Run(ctx context.Context) error {
@@ -41,6 +42,9 @@ func (r *Runner) Run(ctx context.Context) error {
 		_, err := r.Bus.Dispatch(ctx, id, item.ReleaseID, domain.CommandAdvance, r.Actor)
 		if err != nil && r.Logger != nil {
 			r.Logger.Warn("调度执行失败", "release_id", item.ReleaseID, "error", err)
+		}
+		if err == nil && r.Service != nil && r.Service.NeedsAdvance(item.ReleaseID) {
+			r.Queue.Enqueue(item.ReleaseID, item.Priority)
 		}
 	}
 }
