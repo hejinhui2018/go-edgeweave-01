@@ -21,11 +21,15 @@ func (r Recovery) Restore() (domain.Snapshot, *events.Journal, error) {
 		return domain.Snapshot{}, nil, err
 	}
 	journal := events.NewJournal()
-	journal.Replace(persistedEvents, snapshot.Sequence)
+	journal.Replace(persistedEvents, checkpointSequence(snapshot))
 	if snapshot.Releases == nil {
 		snapshot.Releases = make(map[string]*domain.Release)
 	}
 	return snapshot, journal, nil
+}
+
+func checkpointSequence(snapshot domain.Snapshot) uint64 {
+	return snapshot.Sequence
 }
 
 func (r Recovery) Checkpoint(snapshot domain.Snapshot, journal *events.Journal) error {
